@@ -45,6 +45,16 @@ const router = createRouter({
       name: 'CodeSearchView',
       component: () => import('@/views/CodeSearchView/index.vue'),
     },
+    {
+      path: '/projects/:id/impact',
+      name: 'ImpactView',
+      component: () => import('@/views/ImpactView/index.vue'),
+    },
+    {
+      path: '/projects/:id/docs',
+      name: 'ArchDocView',
+      component: () => import('@/views/ArchDocView/index.vue'),
+    },
   ],
 })
 

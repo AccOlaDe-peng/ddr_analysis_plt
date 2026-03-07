@@ -82,14 +82,19 @@
                   模块依赖图
                 </el-button>
               </div>
-              <el-divider content-position="left">Phase 3 - 代码问答</el-divider>
+              <el-divider content-position="left">Phase 3 - 智能分析</el-divider>
               <div class="action-buttons" style="margin-bottom: 12px">
                 <el-button
                   type="danger"
                   @click="$router.push(`/projects/${id}/search`)"
-                >
-                  AI 代码问答
-                </el-button>
+                >AI 代码问答</el-button>
+                <el-button
+                  type="info"
+                  @click="$router.push(`/projects/${id}/impact`)"
+                >影响分析</el-button>
+                <el-button
+                  @click="$router.push(`/projects/${id}/docs`)"
+                >架构文档</el-button>
               </div>
               <el-button size="small" text @click="startAnalysis">重新分析</el-button>
             </div>
