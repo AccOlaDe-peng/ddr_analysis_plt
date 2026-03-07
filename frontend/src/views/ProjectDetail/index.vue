@@ -45,6 +45,7 @@
             <el-steps :active="stepActive" align-center style="margin-bottom: 16px">
               <el-step title="克隆仓库" />
               <el-step title="AST 解析" />
+              <el-step title="构建图谱" />
               <el-step title="AI 生成" />
               <el-step title="完成" />
             </el-steps>
@@ -63,15 +64,34 @@
 
             <div v-else-if="analysis.current.status === 'completed'" class="completed">
               <el-alert type="success" title="分析完成！" show-icon style="margin-bottom: 16px" />
-              <div class="action-buttons">
+              <el-divider content-position="left">Phase 1 - 可视化</el-divider>
+              <div class="action-buttons" style="margin-bottom: 12px">
                 <el-button type="primary" @click="$router.push(`/projects/${id}/architecture`)">
-                  查看架构图
+                  架构图
                 </el-button>
                 <el-button @click="$router.push(`/projects/${id}/business-flow`)">
-                  查看业务流程图
+                  业务流程图
                 </el-button>
-                <el-button @click="startAnalysis">重新分析</el-button>
               </div>
+              <el-divider content-position="left">Phase 2 - 图谱分析</el-divider>
+              <div class="action-buttons" style="margin-bottom: 12px">
+                <el-button type="success" @click="$router.push(`/projects/${id}/api-graph`)">
+                  API 关系图谱
+                </el-button>
+                <el-button type="warning" @click="$router.push(`/projects/${id}/knowledge-graph`)">
+                  模块依赖图
+                </el-button>
+              </div>
+              <el-divider content-position="left">Phase 3 - 代码问答</el-divider>
+              <div class="action-buttons" style="margin-bottom: 12px">
+                <el-button
+                  type="danger"
+                  @click="$router.push(`/projects/${id}/search`)"
+                >
+                  AI 代码问答
+                </el-button>
+              </div>
+              <el-button size="small" text @click="startAnalysis">重新分析</el-button>
             </div>
           </div>
         </el-card>
@@ -102,8 +122,8 @@ const formatTime = (t: string) => new Date(t).toLocaleString('zh-CN')
 const stepActive = computed(() => {
   const s = analysis.current?.status
   if (!s || s === 'pending') return 0
-  if (s === 'running') return 2
-  if (s === 'completed') return 4
+  if (s === 'running') return 2   // 粗粒度：running 时显示在"构建图谱"位置
+  if (s === 'completed') return 5
   return 0
 })
 

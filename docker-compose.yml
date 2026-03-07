@@ -1,6 +1,12 @@
 version: '3.8'
 
+# ─── 基础设施（开发环境直接使用此文件） ────────────────────────────────────
+# docker-compose up -d
+# ─── 完整部署（含 backend/frontend/nginx）────────────────────────────────────
+# docker-compose --profile full up -d
+
 services:
+  # ── PostgreSQL ─────────────────────────────────────────────────────────────
   postgres:
     image: postgres:16-alpine
     container_name: ai-code-graph-postgres
@@ -17,7 +23,9 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
+  # ── Redis ──────────────────────────────────────────────────────────────────
   redis:
     image: redis:7-alpine
     container_name: ai-code-graph-redis
@@ -30,25 +38,67 @@ services:
       interval: 10s
       timeout: 5s
       retries: 5
+    restart: unless-stopped
 
+  # ── Neo4j (Phase 2 知识图谱) ───────────────────────────────────────────────
   neo4j:
     image: neo4j:5-community
     container_name: ai-code-graph-neo4j
     environment:
       NEO4J_AUTH: neo4j/password123
-      NEO4J_PLUGINS: '["apoc"]'
+      NEO4J_server_memory_heap_initial__size: 512m
+      NEO4J_server_memory_heap_max__size: 1G
     ports:
-      - '7474:7474'
-      - '7687:7687'
+      - '7474:7474'   # HTTP Browser
+      - '7687:7687'   # Bolt
     volumes:
       - neo4j_data:/data
     healthcheck:
-      test: ['CMD', 'cypher-shell', '-u', 'neo4j', '-p', 'password123', 'RETURN 1']
+      test: ['CMD-SHELL', 'wget -qO- http://localhost:7474 || exit 1']
       interval: 15s
       timeout: 10s
       retries: 5
+    restart: unless-stopped
+
+  # ── Backend NestJS（仅 full profile）──────────────────────────────────────
+  backend:
+    profiles: ['full']
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: ai-code-graph-backend
+    env_file: ./backend/.env
+    environment:
+      DB_HOST: postgres
+      REDIS_HOST: redis
+      NEO4J_URI: bolt://neo4j:7687
+      NODE_ENV: production
+    ports:
+      - '3000:3000'
+    volumes:
+      - repos_data:/tmp/repos
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    restart: unless-stopped
+
+  # ── Frontend（仅 full profile）────────────────────────────────────────────
+  frontend:
+    profiles: ['full']
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: ai-code-graph-frontend
+    ports:
+      - '80:80'
+    depends_on:
+      - backend
+    restart: unless-stopped
 
 volumes:
   postgres_data:
   redis_data:
   neo4j_data:
+  repos_data:

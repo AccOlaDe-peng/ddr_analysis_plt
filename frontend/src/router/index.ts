@@ -17,6 +17,7 @@ const router = createRouter({
       name: 'ProjectDetail',
       component: () => import('@/views/ProjectDetail/index.vue'),
     },
+    // Phase 1
     {
       path: '/projects/:id/architecture',
       name: 'ArchitectureView',
@@ -26,6 +27,23 @@ const router = createRouter({
       path: '/projects/:id/business-flow',
       name: 'BusinessFlowView',
       component: () => import('@/views/BusinessFlowView/index.vue'),
+    },
+    // Phase 2
+    {
+      path: '/projects/:id/api-graph',
+      name: 'ApiGraphView',
+      component: () => import('@/views/ApiGraphView/index.vue'),
+    },
+    {
+      path: '/projects/:id/knowledge-graph',
+      name: 'KnowledgeGraphView',
+      component: () => import('@/views/KnowledgeGraphView/index.vue'),
+    },
+    // Phase 3
+    {
+      path: '/projects/:id/search',
+      name: 'CodeSearchView',
+      component: () => import('@/views/CodeSearchView/index.vue'),
     },
   ],
 })
