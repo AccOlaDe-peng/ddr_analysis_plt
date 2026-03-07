@@ -13,7 +13,7 @@ http.interceptors.response.use(
       ElMessage.error(data.message || '请求失败')
       return Promise.reject(new Error(data.message))
     }
-    return data?.data ?? data
+    return (data && typeof data === 'object' && 'success' in data) ? data.data : data
   },
   (error) => {
     const msg = error.response?.data?.message || error.message || '网络错误'
