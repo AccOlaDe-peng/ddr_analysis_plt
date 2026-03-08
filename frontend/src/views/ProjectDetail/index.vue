@@ -24,7 +24,7 @@
         </el-card>
 
         <!-- 分析操作 -->
-        <el-card style="margin-bottom: 16px">
+        <el-card>
           <template #header>
             <span>AI 分析</span>
           </template>
@@ -42,19 +42,21 @@
           </div>
 
           <div v-else>
-            <el-steps :active="stepActive" align-center style="margin-bottom: 16px">
+            <!-- 步骤条 -->
+            <el-steps :active="stepActive" align-center style="margin-bottom: 20px">
               <el-step title="克隆仓库" />
-              <el-step title="AST 解析" />
-              <el-step title="构建图谱" />
+              <el-step title="读取代码" />
               <el-step title="AI 生成" />
               <el-step title="完成" />
             </el-steps>
 
+            <!-- 进行中 -->
             <div v-if="analysis.current.status === 'running' || analysis.current.status === 'pending'" class="running">
               <el-progress :percentage="progressPercent" status="striped" striped-flow />
-              <p style="margin-top: 8px; color: #666">正在分析中，请稍候...</p>
+              <p style="margin-top: 8px; color: #666">AI 正在分析代码，请稍候（约需 1-3 分钟）...</p>
             </div>
 
+            <!-- 失败 -->
             <div v-else-if="analysis.current.status === 'failed'" class="failed">
               <el-alert type="error" :title="analysis.current.errorMessage || '分析失败'" show-icon />
               <el-button type="primary" @click="startAnalysis" style="margin-top: 12px">
@@ -62,41 +64,39 @@
               </el-button>
             </div>
 
+            <!-- 完成 -->
             <div v-else-if="analysis.current.status === 'completed'" class="completed">
-              <el-alert type="success" title="分析完成！" show-icon style="margin-bottom: 16px" />
-              <el-divider content-position="left">Phase 1 - 可视化</el-divider>
-              <div class="action-buttons" style="margin-bottom: 12px">
-                <el-button type="primary" @click="$router.push(`/projects/${id}/architecture`)">
-                  架构图
-                </el-button>
-                <el-button @click="$router.push(`/projects/${id}/business-flow`)">
-                  业务流程图
-                </el-button>
+              <el-alert type="success" title="分析完成！点击下方查看分析结果" show-icon style="margin-bottom: 20px" />
+              <div class="action-buttons">
+                <el-card
+                  shadow="hover"
+                  class="doc-card"
+                  @click="$router.push(`/projects/${id}/architecture`)"
+                >
+                  <div class="doc-icon">🏗️</div>
+                  <div class="doc-title">代码框架图</div>
+                  <div class="doc-desc">系统架构、模块划分、技术栈分析</div>
+                </el-card>
+                <el-card
+                  shadow="hover"
+                  class="doc-card"
+                  @click="$router.push(`/projects/${id}/business-flow`)"
+                >
+                  <div class="doc-icon">🔄</div>
+                  <div class="doc-title">业务流程图</div>
+                  <div class="doc-desc">核心业务流程、时序图、数据流向</div>
+                </el-card>
+                <el-card
+                  shadow="hover"
+                  class="doc-card"
+                  @click="$router.push(`/projects/${id}/knowledge-graph`)"
+                >
+                  <div class="doc-icon">🕸️</div>
+                  <div class="doc-title">代码知识图谱</div>
+                  <div class="doc-desc">类关系图、依赖图谱、API 接口、数据模型</div>
+                </el-card>
               </div>
-              <el-divider content-position="left">Phase 2 - 图谱分析</el-divider>
-              <div class="action-buttons" style="margin-bottom: 12px">
-                <el-button type="success" @click="$router.push(`/projects/${id}/api-graph`)">
-                  API 关系图谱
-                </el-button>
-                <el-button type="warning" @click="$router.push(`/projects/${id}/knowledge-graph`)">
-                  模块依赖图
-                </el-button>
-              </div>
-              <el-divider content-position="left">Phase 3 - 智能分析</el-divider>
-              <div class="action-buttons" style="margin-bottom: 12px">
-                <el-button
-                  type="danger"
-                  @click="$router.push(`/projects/${id}/search`)"
-                >AI 代码问答</el-button>
-                <el-button
-                  type="info"
-                  @click="$router.push(`/projects/${id}/impact`)"
-                >影响分析</el-button>
-                <el-button
-                  @click="$router.push(`/projects/${id}/docs`)"
-                >架构文档</el-button>
-              </div>
-              <el-button size="small" text @click="startAnalysis">重新分析</el-button>
+              <el-button size="small" text @click="startAnalysis" style="margin-top: 16px">重新分析</el-button>
             </div>
           </div>
         </el-card>
@@ -127,8 +127,8 @@ const formatTime = (t: string) => new Date(t).toLocaleString('zh-CN')
 const stepActive = computed(() => {
   const s = analysis.current?.status
   if (!s || s === 'pending') return 0
-  if (s === 'running') return 2   // 粗粒度：running 时显示在"构建图谱"位置
-  if (s === 'completed') return 5
+  if (s === 'running') return 2
+  if (s === 'completed') return 4
   return 0
 })
 
@@ -161,13 +161,37 @@ onUnmounted(() => analysis.stopPolling())
   padding: 24px;
   color: #666;
 }
-.action-buttons {
-  display: flex;
-  gap: 12px;
-  flex-wrap: wrap;
-}
 .running {
   text-align: center;
   padding: 16px;
+}
+.action-buttons {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 16px;
+}
+.doc-card {
+  cursor: pointer;
+  text-align: center;
+  padding: 8px;
+  transition: transform 0.15s;
+}
+.doc-card:hover {
+  transform: translateY(-2px);
+}
+.doc-icon {
+  font-size: 36px;
+  margin-bottom: 8px;
+}
+.doc-title {
+  font-size: 16px;
+  font-weight: 600;
+  color: #303133;
+  margin-bottom: 6px;
+}
+.doc-desc {
+  font-size: 13px;
+  color: #909399;
+  line-height: 1.5;
 }
 </style>
