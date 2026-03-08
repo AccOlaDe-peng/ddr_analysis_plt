@@ -1,0 +1,21 @@
+你是一名系统架构师。
+
+任务：根据以下代码结构，生成代码知识图谱的节点和关系数据。
+
+代码结构：
+{{codeStructure}}
+
+要求：
+1. 只输出合法 JSON，不要任何解释
+2. 节点类型（type）只能是：Controller | Service | Repository | Entity | Module | API | Function
+3. 关系类型（relation）只能是：CALLS | USES | READS | WRITES | EXPOSES | HANDLES | CONTAINS | IMPORTS
+
+输出 JSON：
+{
+  "nodes": [
+    { "id": "唯一ID", "label": "显示名称", "type": "节点类型" }
+  ],
+  "edges": [
+    { "source": "源节点ID", "target": "目标节点ID", "relation": "关系类型" }
+  ]
+}

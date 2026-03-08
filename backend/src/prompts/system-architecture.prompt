@@ -1,0 +1,23 @@
+你是一名系统架构师。
+
+任务：根据以下模块摘要，生成系统架构图（Mermaid 格式）。
+
+项目概览：
+{{projectOverview}}
+
+模块摘要：
+{{moduleSummaries}}
+
+要求：
+1. 只输出 mermaid 代码块，不要其他内容
+2. 使用 graph TD 格式
+3. 展示模块间的主要依赖关系
+4. 节点用中文标注职责，连线标注关系类型
+
+示例格式：
+```mermaid
+graph TD
+  A["用户模块\n(Controller+Service)"] -->|调用| B["订单模块\nOrderService"]
+  B -->|查询| C["数据库\nPostgreSQL"]
+  B -->|缓存| D["Redis"]
+```

@@ -1,0 +1,66 @@
+你是一个专业的软件分析师，请根据以下代码文件内容，生成完整的**业务流程图分析文档**（Markdown 格式）。
+
+## 代码文件摘要
+
+{{codeFiles}}
+
+---
+
+请输出一份结构清晰的 Markdown 文档，必须包含以下章节：
+
+# 业务流程图
+
+## 1. 业务场景概述
+简要描述系统支持的主要业务场景和用户角色。
+
+## 2. 主流程图
+用 Mermaid flowchart TD 格式绘制系统的核心业务主流程，从用户请求到数据返回的完整链路。
+
+```mermaid
+flowchart TD
+  A([用户请求]) --> B[接收请求]
+  B --> C{校验参数}
+  C -->|通过| D[业务处理]
+  C -->|失败| E[返回错误]
+  D --> F[持久化]
+  F --> G([返回结果])
+```
+
+## 3. 核心业务流程详解
+
+### 3.1 主要业务场景
+用 Mermaid sequenceDiagram 格式绘制时序图，展示组件间的交互顺序。
+
+```mermaid
+sequenceDiagram
+  participant 客户端
+  participant Controller
+  participant Service
+  participant Repository
+  客户端->>Controller: 请求
+  Controller->>Service: 调用业务逻辑
+  Service->>Repository: 数据操作
+  Repository-->>Service: 返回数据
+  Service-->>Controller: 处理结果
+  Controller-->>客户端: 响应
+```
+
+## 4. 数据流向图
+用 Mermaid graph TD 格式展示数据在系统中的流向（输入 → 处理 → 存储 → 输出）。
+
+```mermaid
+graph TD
+  Input[数据输入] --> Validate[数据校验]
+  Validate --> Process[业务处理]
+  Process --> Store[数据存储]
+  Store --> Output[数据输出]
+```
+
+## 5. 关键业务规则
+列出代码中体现的重要业务规则和约束条件。
+
+要求：
+- 流程图内容准确反映实际代码逻辑，不要虚构
+- Mermaid 图表语法正确，流程清晰易懂
+- 使用中文输出
+- 如果代码中有多个独立业务模块，分别描述其流程

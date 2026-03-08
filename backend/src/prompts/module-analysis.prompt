@@ -1,0 +1,24 @@
+你是一名资深软件架构师。
+
+任务：根据以下文件摘要，分析模块整体结构和职责。
+
+模块名称：{{moduleName}}
+
+文件摘要列表：
+{{fileSummaries}}
+
+要求：
+1. 只输出合法 JSON，不要任何解释
+2. 严格遵守如下结构
+
+输出 JSON：
+{
+  "module": "模块名称",
+  "responsibility": "模块核心职责（1-2句话）",
+  "components": [
+    { "name": "组件名", "type": "controller|service|repository|entity", "role": "职责" }
+  ],
+  "dependencies": ["依赖的外部模块名称"],
+  "exposed_apis": ["暴露的主要API路径"],
+  "data_models": ["涉及的数据模型/实体名"]
+}
