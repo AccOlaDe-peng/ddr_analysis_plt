@@ -96,7 +96,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { ElMessage } from 'element-plus'
 import { Plus, Link } from '@element-plus/icons-vue'
@@ -117,7 +117,35 @@ const rules = {
   repoUrl: [{ required: true, message: '请输入仓库地址' }],
 }
 
-onMounted(() => store.fetchList())
+// 列表轮询：只要存在处于中间态的项目就持续刷新
+const listPolling = ref<ReturnType<typeof setInterval> | null>(null)
+
+function hasTransientProjects() {
+  return store.projects.some((p) => p.status === 'cloning' || p.status === 'analyzing')
+}
+
+function startListPolling() {
+  if (listPolling.value) return
+  listPolling.value = setInterval(async () => {
+    await store.fetchList()
+    if (!hasTransientProjects()) {
+      clearInterval(listPolling.value!)
+      listPolling.value = null
+    }
+  }, 3000)
+}
+
+onMounted(async () => {
+  await store.fetchList()
+  if (hasTransientProjects()) startListPolling()
+})
+
+onUnmounted(() => {
+  if (listPolling.value) {
+    clearInterval(listPolling.value)
+    listPolling.value = null
+  }
+})
 
 const statusLabel = (s: string) =>
   ({ pending: '待分析', cloning: '克隆中', analyzing: '分析中', completed: '已完成', failed: '失败' }[s] || s)

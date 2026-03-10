@@ -77,9 +77,7 @@ const docContent = computed(() => {
 
 onMounted(async () => {
   try {
-    if (!analysis.current || analysis.current.projectId !== id) {
-      await analysis.fetchLatest(id)
-    }
+    await analysis.fetchLatest(id)
   } finally {
     loading.value = false
   }

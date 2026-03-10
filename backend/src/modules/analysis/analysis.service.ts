@@ -1,6 +1,6 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, ConflictException, OnModuleInit } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { In, Repository } from 'typeorm';
 import * as fs from 'fs';
 import * as path from 'path';
 import { Analysis, AnalysisStatus } from './entities/analysis.entity';
@@ -29,7 +29,7 @@ const MAX_TOTAL_CHARS = 60000;
 const MAX_FILES = 50;
 
 @Injectable()
-export class AnalysisService {
+export class AnalysisService implements OnModuleInit {
   private readonly logger = new Logger(AnalysisService.name);
 
   constructor(
@@ -40,7 +40,37 @@ export class AnalysisService {
     private readonly aiService: AiService,
   ) {}
 
+  /** 服务启动时将所有遗留的中间态任务标记为失败，避免状态永久卡死 */
+  async onModuleInit() {
+    const stuckAnalyses = await this.analysisRepo.find({
+      where: { status: In([AnalysisStatus.PENDING, AnalysisStatus.RUNNING]) },
+    });
+    if (stuckAnalyses.length === 0) return;
+
+    this.logger.warn(`Found ${stuckAnalyses.length} stuck analysis/analyses on startup, marking as FAILED`);
+    for (const a of stuckAnalyses) {
+      a.status = AnalysisStatus.FAILED;
+      a.errorMessage = '服务重启，任务中断';
+      await this.analysisRepo.save(a);
+      await this.projectService.updateStatus(a.projectId, ProjectStatus.FAILED);
+    }
+  }
+
   async startAnalysis(projectId: string): Promise<Analysis> {
+    // 全局限制：同一时刻只允许一个分析任务运行
+    const running = await this.analysisRepo.findOne({
+      where: [{ status: AnalysisStatus.PENDING }, { status: AnalysisStatus.RUNNING }],
+      order: { createdAt: 'DESC' },
+    });
+    if (running) {
+      const isSameProject = running.projectId === projectId;
+      throw new ConflictException(
+        isSameProject
+          ? '该项目正在分析中，请等待完成后再试'
+          : '当前有其他项目正在分析，一次只能分析一个项目，请稍后再试',
+      );
+    }
+
     const project = await this.projectService.findOne(projectId);
     const analysis = await this.analysisRepo.save(
       this.analysisRepo.create({ projectId, status: AnalysisStatus.PENDING }),

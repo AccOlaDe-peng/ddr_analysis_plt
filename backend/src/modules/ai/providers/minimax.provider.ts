@@ -45,9 +45,26 @@ export class MinimaxProvider implements IAiProvider {
         timeout: 120000,
       },
     );
-    const choice = response.data.choices?.[0];
+
+    // MiniMax API 可能返回 HTTP 200 但 base_resp 里包含错误
+    const baseResp = response.data.base_resp;
+    if (baseResp && baseResp.status_code !== 0) {
+      throw new Error(`MiniMax API error: [${baseResp.status_code}] ${baseResp.status_msg}`);
+    }
+
+    const choices = response.data.choices;
+    if (!choices || choices.length === 0) {
+      throw new Error(`MiniMax API returned empty choices. Check your API key and model configuration.`);
+    }
+
+    const choice = choices[0];
+    const content = choice?.message?.content;
+    if (!content) {
+      throw new Error(`MiniMax API returned empty content in choices[0].message.content`);
+    }
+
     return {
-      content: choice?.message?.content || '',
+      content,
       usage: {
         promptTokens: response.data.usage?.prompt_tokens || 0,
         completionTokens: response.data.usage?.completion_tokens || 0,

@@ -106,7 +106,7 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted } from 'vue'
+import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute } from 'vue-router'
 import { useProjectStore } from '@/store/project'
 import { useAnalysisStore } from '@/store/analysis'
@@ -115,6 +115,27 @@ const route = useRoute()
 const id = route.params.id as string
 const store = useProjectStore()
 const analysis = useAnalysisStore()
+
+// 项目状态轮询（处于中间态时持续刷新）
+const projectPolling = ref<ReturnType<typeof setInterval> | null>(null)
+
+function startProjectPolling() {
+  if (projectPolling.value) return
+  projectPolling.value = setInterval(async () => {
+    await store.fetchOne(id)
+    const s = store.current?.status
+    if (s === 'completed' || s === 'failed' || s === 'pending') {
+      stopProjectPolling()
+    }
+  }, 3000)
+}
+
+function stopProjectPolling() {
+  if (projectPolling.value) {
+    clearInterval(projectPolling.value)
+    projectPolling.value = null
+  }
+}
 
 const statusLabel = (s?: string) =>
   ({ pending: '待分析', cloning: '克隆中', analyzing: '分析中', completed: '已完成', failed: '失败' }[s || ''] || s || '')
@@ -146,9 +167,17 @@ const startAnalysis = async () => {
 
 onMounted(async () => {
   await Promise.all([store.fetchOne(id), analysis.fetchLatest(id)])
+  // 若项目处于中间态，启动轮询直到状态稳定
+  const s = store.current?.status
+  if (s === 'cloning' || s === 'analyzing') {
+    startProjectPolling()
+  }
 })
 
-onUnmounted(() => analysis.stopPolling())
+onUnmounted(() => {
+  analysis.stopPolling()
+  stopProjectPolling()
+})
 </script>
 
 <style scoped>
